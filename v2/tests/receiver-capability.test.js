@@ -841,7 +841,7 @@ test("TV screens keep the acceptance titles and add the unreachable screen", () 
 
 test("pause signal is negotiated and strictly shaped", () => {
   const gate = receiver();
-  assert.deepEqual(Array.from(gate.MEDIA_FEATURES), ["senderPause", "mediaVisibility", "mediaReconnect", "senderAlive"]);
+  assert.deepEqual(Array.from(gate.MEDIA_FEATURES), ["senderPause", "mediaVisibility", "mediaReconnect", "senderAlive", "micBadge"]);
   const source = fs.readFileSync(receiverSourcePath, "utf8");
   assert.match(source, /control\.type === "senderPaused" \|\| control\.type === "senderResumed"\)\s*\n\s*&& control\.protocolVersion === PROTOCOL_VERSION && Object\.keys\(control\)\.length === 2/);
   assert.match(source, /type: "latencyCapability", mode: "requestVideoFrameCallback", features: MEDIA_FEATURES/);
@@ -1367,4 +1367,26 @@ test("the iPhone's still-here answer is accepted quietly and counts as phone act
   // The message refreshes the silence clock because every message does, first.
   const refresh = source.indexOf("lastSenderMessageAt = performance.now();\n            if (typeof message.data === \"string\")");
   assert.ok(refresh > 0 && refresh < accept);
+});
+
+test("Microphone badge: shown while the iPhone says the mic is on, hidden when off or reconnecting", async () => {
+  const session = await wifiGraceSession({ optIn: true });
+  session.sockets[0].onmessage({ data: JSON.stringify({ type: "micStatus", protocolVersion: 2, microphone: "on" }) });
+  assert.equal(session.nodes["mic-badge"].hidden, false);
+  assert.equal(session.nodes["mic-badge-text"].textContent, "Microphone on");
+  session.sockets[0].onmessage({ data: JSON.stringify({ type: "micStatus", protocolVersion: 2, microphone: "off" }) });
+  assert.equal(session.nodes["mic-badge"].hidden, true);
+  session.sockets[0].onmessage({ data: JSON.stringify({ type: "micStatus", protocolVersion: 2, microphone: "on" }) });
+  session.sockets[0].onclose({ code: 1006 });
+  session.runTimer(1000);
+  session.sockets[1].onopen();
+  session.sockets[1].onmessage({ data: JSON.stringify({ type: "readyForMedia", protocolVersion: 2 }) });
+  assert.equal(session.nodes["mic-badge"].hidden, true, "cleared; the iPhone re-sends it on the new connection");
+});
+
+test("Microphone badge: a malformed micStatus is still a protocol error (no loosened parsing)", async () => {
+  const session = await wifiGraceSession({ optIn: true });
+  session.sockets[0].onmessage({ data: JSON.stringify({ type: "micStatus", protocolVersion: 2, microphone: "loud" }) });
+  assert.notEqual(session.nodes["mic-badge"] && session.nodes["mic-badge"].hidden, false);
+  assert.ok(session.results().includes("receiver_error_before_disconnect_protocol_error"));
 });
