@@ -334,6 +334,64 @@
     if (typeof manager.setMediaInformation === "function") manager.setMediaInformation(info, true);
     return true;
   }
+  // Cast Playlist channel card (plan v2 3.2, owner 2026-12-05): the channel's logo and name on
+  // the TV while it starts, then gone after a few seconds. Only for a LOAD that carries a valid
+  // customData.castPlaylist; Gallery and Cast Video keep showing no titles. A free preview also
+  // carries previewSeconds: the TV stops the channel itself when it runs out, even if the iPhone
+  // is in someone's pocket. Older iPhone apps send no customData and see no change.
+  const CHANNEL_CARD_MS = 4000;
+  let channelCardTimer = null;
+  let previewStopTimer = null;
+  function validateChannelCard(customData) {
+    const card = customData && typeof customData === "object" ? customData.castPlaylist : null;
+    if (!card || typeof card !== "object") return null;
+    const title = typeof card.title === "string" ? card.title.trim() : "";
+    if (!title || title.length > 120) return null;
+    let logo = null;
+    if (card.logo !== undefined && card.logo !== null) {
+      if (typeof card.logo !== "string" || card.logo.length > 2048 || !/^https?:\/\//i.test(card.logo)) return null;
+      logo = card.logo;
+    }
+    let previewSeconds = null;
+    if (card.previewSeconds !== undefined && card.previewSeconds !== null) {
+      if (!Number.isInteger(card.previewSeconds) || card.previewSeconds < 1 || card.previewSeconds > 600) return null;
+      previewSeconds = card.previewSeconds;
+    }
+    return Object.freeze({ title, logo, previewSeconds });
+  }
+  function hideChannelCard() {
+    if (channelCardTimer !== null) { global.clearTimeout(channelCardTimer); channelCardTimer = null; }
+    try { const node = document.getElementById("channel-card"); if (node) node.hidden = true; } catch (_) {}
+  }
+  function showChannelCard(card) {
+    hideChannelCard();
+    if (!card) return;
+    try {
+      const node = document.getElementById("channel-card");
+      const title = document.getElementById("channel-card-title");
+      const logo = document.getElementById("channel-card-logo");
+      if (!node) return;
+      if (title) title.textContent = card.title;
+      if (logo) {
+        if (card.logo) { logo.src = card.logo; logo.hidden = false; } else { logo.hidden = true; }
+      }
+      node.hidden = false;
+      channelCardTimer = global.setTimeout(hideChannelCard, CHANNEL_CARD_MS);
+    } catch (_) {}
+  }
+  function clearPreviewStop() {
+    if (previewStopTimer !== null) { global.clearTimeout(previewStopTimer); previewStopTimer = null; }
+  }
+  function schedulePreviewStop(seconds) {
+    clearPreviewStop();
+    if (!seconds) return;
+    previewStopTimer = global.setTimeout(() => {
+      previewStopTimer = null;
+      if (!playerActive) return;
+      try { if (playerManager) playerManager.stop(); } catch (_) {}
+      setPlayerActive(false, "ready");
+    }, seconds * 1000);
+  }
   function installMediaPlayer(framework) {
     if (!context || typeof context.getPlayerManager !== "function" || !framework || !framework.messages || !framework.events) return;
     try {
@@ -346,6 +404,9 @@
         // Owner 2026-11-25: no "Gallery Video" title or subtitle over the picture.
         try { if (request && request.media && request.media.metadata) request.media.metadata = null; } catch (_) {}
         setPlayerActive(true);
+        const card = validateChannelCard(request && request.media && request.media.customData);
+        showChannelCard(card);
+        schedulePreviewStop(card && card.previewSeconds);
         return request;
       });
       const events = framework.events.EventType;
@@ -367,6 +428,7 @@
       });
       // Stop from the iPhone (or the TV remote): back to the ready screen.
       playerManager.addEventListener(events.REQUEST_STOP, () => {
+        clearPreviewStop(); hideChannelCard();
         if (playerActive) setPlayerActive(false, "ready");
       });
     } catch (_) { playerManager = null; }
@@ -2270,6 +2332,6 @@
     lifecycleDiagnostics.record("receiver_caf_start_returned");
 
   }
-  global.ScreenMirrorReceiverCapabilityGate = Object.freeze({ chooseReplySender, validateMediaCapabilityQuery, mediaCapabilities, makeMediaCapabilityReport, publishMediaDuration, HEVC_PROBES, SCREEN_RTL_LANGUAGES, playerActive: () => playerActive, SCREEN_TRANSLATIONS, SCREEN_EXTRA_COPY_EN, resolveScreenLanguage, screenLanguage: () => screenLanguage, MEDIA_FEATURES, MEDIA_RECONNECT_GRACE_MS, MEDIA_RECONNECT_RETRY_MS, MEDIA_LIVENESS_PROBE_MS, RECOVERY_SEEK_WATCHDOG_MS, effectiveReceiverConfigHash, SCREEN_COPY, SCREEN_SHOWS_PHONE_CHIP, SCREEN_SHOWS_STEPS, STALL_FULL_SCREEN_AFTER_MS, STALL_GIVE_UP_AFTER_MS, CONNECTED_WITHOUT_START_MS, NO_SENDER_RETURN_TO_HOME_MS, IDLE_RETURN_TO_HOME_STATES, closeScreen, MIME_TYPE, AUDIO_MIME_TYPE, RESULT, validEndpoint, validateProbe, validateMediaStart, validateReadyQuery, makeReadyReport, validateVisibilityQuery, resolveVisibility, makeVisibilityReport, receiverReadinessStateForScreen, recoverySeekTarget, stalledLiveEdgeSeekTarget, bufferedTrimEnd, liveEdgePlaybackRate, readBufferedRanges, createHealthyLiveEdgeCatchup, summarizeFragment, makeLatencyStage, makePeriodicPlaybackSample, canConfirmFirstRendered, shouldShowReconnectingScreen, stallEndsAsConnectionLost, renderedCorrelationStrategy, createMediaCreditEmitter, createInitialAudioCreditDelivery, createFrameCorrelationTracker, createFramePacingSummary, receiverRevision: RECEIVER_REVISION, receiverStopDiagnostics: Object.freeze(["receiver_stop_received", "receiver_video_cleared", "receiver_idle_screen_shown", "receiver_casting_stopped_screen_shown", "receiver_connection_lost_screen_shown", "receiver_document_pagehide_after_stop"]), capabilityResult: () => capabilityResult(), snapshot: () => ({ ...capabilities }), capabilityDiagnosticResults: () => capabilityDiagnosticResults() });
+  global.ScreenMirrorReceiverCapabilityGate = Object.freeze({ validateChannelCard, CHANNEL_CARD_MS, chooseReplySender, validateMediaCapabilityQuery, mediaCapabilities, makeMediaCapabilityReport, publishMediaDuration, HEVC_PROBES, SCREEN_RTL_LANGUAGES, playerActive: () => playerActive, SCREEN_TRANSLATIONS, SCREEN_EXTRA_COPY_EN, resolveScreenLanguage, screenLanguage: () => screenLanguage, MEDIA_FEATURES, MEDIA_RECONNECT_GRACE_MS, MEDIA_RECONNECT_RETRY_MS, MEDIA_LIVENESS_PROBE_MS, RECOVERY_SEEK_WATCHDOG_MS, effectiveReceiverConfigHash, SCREEN_COPY, SCREEN_SHOWS_PHONE_CHIP, SCREEN_SHOWS_STEPS, STALL_FULL_SCREEN_AFTER_MS, STALL_GIVE_UP_AFTER_MS, CONNECTED_WITHOUT_START_MS, NO_SENDER_RETURN_TO_HOME_MS, IDLE_RETURN_TO_HOME_STATES, closeScreen, MIME_TYPE, AUDIO_MIME_TYPE, RESULT, validEndpoint, validateProbe, validateMediaStart, validateReadyQuery, makeReadyReport, validateVisibilityQuery, resolveVisibility, makeVisibilityReport, receiverReadinessStateForScreen, recoverySeekTarget, stalledLiveEdgeSeekTarget, bufferedTrimEnd, liveEdgePlaybackRate, readBufferedRanges, createHealthyLiveEdgeCatchup, summarizeFragment, makeLatencyStage, makePeriodicPlaybackSample, canConfirmFirstRendered, shouldShowReconnectingScreen, stallEndsAsConnectionLost, renderedCorrelationStrategy, createMediaCreditEmitter, createInitialAudioCreditDelivery, createFrameCorrelationTracker, createFramePacingSummary, receiverRevision: RECEIVER_REVISION, receiverStopDiagnostics: Object.freeze(["receiver_stop_received", "receiver_video_cleared", "receiver_idle_screen_shown", "receiver_casting_stopped_screen_shown", "receiver_connection_lost_screen_shown", "receiver_document_pagehide_after_stop"]), capabilityResult: () => capabilityResult(), snapshot: () => ({ ...capabilities }), capabilityDiagnosticResults: () => capabilityDiagnosticResults() });
   if (typeof document !== "undefined") document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot, { once: true }) : boot();
 })(globalThis);

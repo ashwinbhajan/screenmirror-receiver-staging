@@ -58,3 +58,9 @@ body.player-active #probe-video, body.player-active .stall-badge, body.player-ac
 .mic-badge { position: fixed; right: 4vw; top: 5vh; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-radius: 999px; background: rgba(9, 14, 24, .72); color: #f4f6fc; font-size: clamp(16px, 1.3vw, 26px); }
 .mic-badge[hidden] { display: none; }
 .mic-dot { width: 12px; height: 12px; border-radius: 50%; background: #ff5a4f; box-shadow: 0 0 0 4px rgba(255, 90, 79, .25); }
+/* Cast Playlist channel card: logo and name for a few seconds while a channel starts. */
+.channel-card { position: fixed; left: 4vw; top: 5vh; z-index: 4; display: flex; align-items: center; gap: 18px; padding: 14px 24px 14px 14px; border-radius: 22px; background: rgba(9, 14, 24, .78); color: #f4f6fc; font-size: clamp(20px, 1.9vw, 36px); font-weight: 600; max-width: 60vw; }
+.channel-card[hidden] { display: none; }
+.channel-card-logo { width: clamp(56px, 5vw, 96px); height: clamp(56px, 5vw, 96px); object-fit: contain; border-radius: 14px; background: rgba(255, 255, 255, .92); padding: 6px; }
+.channel-card-logo[hidden] { display: none; }
+#channel-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
