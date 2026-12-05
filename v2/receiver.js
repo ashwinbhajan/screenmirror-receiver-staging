@@ -314,6 +314,8 @@
       receiverReadinessState = receiverReadinessStateForScreen("player");
       if (ui) ui.panel.hidden = true;
     } else {
+      // Leaving the player (Stop, mirroring, preview end): no card or preview timer left behind.
+      clearPreviewStop(); hideChannelCard();
       showScreen(screenAfter || "ready");
     }
   }
@@ -373,7 +375,9 @@
       if (!node) return;
       if (title) title.textContent = card.title;
       if (logo) {
-        if (card.logo) { logo.src = card.logo; logo.hidden = false; } else { logo.hidden = true; }
+        // A broken logo link hides the logo instead of showing a broken-image icon.
+        logo.onerror = () => { logo.hidden = true; };
+        if (card.logo) { logo.src = card.logo; logo.hidden = false; } else { logo.hidden = true; logo.removeAttribute("src"); }
       }
       node.hidden = false;
       channelCardTimer = global.setTimeout(hideChannelCard, CHANNEL_CARD_MS);
