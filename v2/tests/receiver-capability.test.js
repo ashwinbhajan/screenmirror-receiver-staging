@@ -1352,7 +1352,8 @@ test("media player: video length reaches the phone; no title over the picture", 
   assert.equal(gate.publishMediaDuration({ getMediaInformation: () => ({ duration: 40 }), getDurationSec: () => 40 }), false);
   assert.equal(gate.publishMediaDuration({ getMediaInformation: () => ({}), getDurationSec: () => NaN }), false);
   const source = fs.readFileSync(receiverSourcePath, "utf8");
-  assert.match(source, /request\.media\.metadata = null/);
+  // Title still hidden, but with an empty metadata object instead of null (null broke live channels, 905).
+  assert.match(source, /request\.media\.metadata = typeof Generic === "function" \? new Generic\(\) : null/);
 });
 
 test("a still iPhone screen does not end casting while the phone keeps talking (diagnostics 31)", () => {

@@ -414,7 +414,14 @@
         // when it replaced this app on the TV.
         if (typeof stopMirroringForPlayer === "function") { try { stopMirroringForPlayer(); } catch (_) {} }
         // Owner 2026-11-25: no "Gallery Video" title or subtitle over the picture.
-        try { if (request && request.media && request.media.metadata) request.media.metadata = null; } catch (_) {}
+        // 2026-12-06: deleting it (null) made every live channel fail with LOAD_FAILED (905) on the
+        // MiTV; an empty title shows nothing and keeps the player happy.
+        try {
+          if (request && request.media && request.media.metadata) {
+            const Generic = framework.messages && framework.messages.GenericMediaMetadata;
+            request.media.metadata = typeof Generic === "function" ? new Generic() : null;
+          }
+        } catch (_) {}
         setPlayerActive(true);
         const card = validateChannelCard(request && request.media && request.media.customData);
         showChannelCard(card);
