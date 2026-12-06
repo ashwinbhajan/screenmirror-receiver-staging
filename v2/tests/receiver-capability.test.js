@@ -289,6 +289,9 @@ test("seeks only when playback has fallen behind the live buffered range", () =>
   assert.equal(gate.recoverySeekTarget(31.2, 31.035, 32.069), null);
   assert.equal(gate.recoverySeekTarget(79.18, 26.585, 29.751), 29.701);
   assert.equal(gate.recoverySeekTarget(29.864, 31.035, 31.035), null);
+  // Owner 2026-12-06: the TV shows the player's error code on "Can't Play This".
+  assert.equal(gate.mediaErrorCodeText(314, "ERROR"), "Error code 314 ERROR");
+  assert.equal(gate.mediaErrorCodeText(undefined, "<b>"), "Error code unknown");
   // Diagnostics 42: a sound gap split the buffer; never pull the playhead back before the gap.
   const pick = (time, ranges) => { const r = gate.recoveryRange(time, ranges); return r ? [r.start, r.end] : null; };
   const split = [{ start: 46.347, end: 46.37 }, { start: 58.2, end: 63.4 }];

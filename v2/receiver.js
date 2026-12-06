@@ -396,6 +396,14 @@
       setPlayerActive(false, "ready");
     }, seconds * 1000);
   }
+  function mediaErrorCodeText(code, reason) {
+    const number = Number.isInteger(code) ? String(code) : "unknown";
+    const why = typeof reason === "string" && /^[A-Z_]{1,40}$/.test(reason) ? " " + reason : "";
+    return "Error code " + number + why;
+  }
+  function showMediaErrorCode(code, reason) {
+    try { if (ui && ui.detail) ui.detail.textContent = ui.detail.textContent + "  (" + mediaErrorCodeText(code, reason) + ")"; } catch (_) {}
+  }
   function installMediaPlayer(framework) {
     if (!context || typeof context.getPlayerManager !== "function" || !framework || !framework.messages || !framework.events) return;
     try {
@@ -429,6 +437,9 @@
         const state = playerState();
         if (state && state !== "IDLE") return;
         setPlayerActive(false, "mediaError");
+        // Owner 2026-12-06: every playlist channel failed on the MiTV. Show the TV player's own error
+        // code in small text so a test tells us the real reason (no effect on mirroring).
+        showMediaErrorCode(code, errorEvent && errorEvent.reason);
       });
       // Stop from the iPhone (or the TV remote): back to the ready screen.
       playerManager.addEventListener(events.REQUEST_STOP, () => {
@@ -2352,6 +2363,6 @@
     lifecycleDiagnostics.record("receiver_caf_start_returned");
 
   }
-  global.ScreenMirrorReceiverCapabilityGate = Object.freeze({ validateChannelCard, CHANNEL_CARD_MS, chooseReplySender, validateMediaCapabilityQuery, mediaCapabilities, makeMediaCapabilityReport, publishMediaDuration, HEVC_PROBES, SCREEN_RTL_LANGUAGES, playerActive: () => playerActive, SCREEN_TRANSLATIONS, SCREEN_EXTRA_COPY_EN, resolveScreenLanguage, screenLanguage: () => screenLanguage, MEDIA_FEATURES, MEDIA_RECONNECT_GRACE_MS, MEDIA_RECONNECT_RETRY_MS, MEDIA_LIVENESS_PROBE_MS, RECOVERY_SEEK_WATCHDOG_MS, effectiveReceiverConfigHash, SCREEN_COPY, SCREEN_SHOWS_PHONE_CHIP, SCREEN_SHOWS_STEPS, STALL_FULL_SCREEN_AFTER_MS, STALL_GIVE_UP_AFTER_MS, CONNECTED_WITHOUT_START_MS, NO_SENDER_RETURN_TO_HOME_MS, IDLE_RETURN_TO_HOME_STATES, closeScreen, MIME_TYPE, AUDIO_MIME_TYPE, RESULT, validEndpoint, validateProbe, validateMediaStart, validateReadyQuery, makeReadyReport, validateVisibilityQuery, resolveVisibility, makeVisibilityReport, receiverReadinessStateForScreen, recoverySeekTarget, recoveryRange, stalledLiveEdgeSeekTarget, bufferedTrimEnd, liveEdgePlaybackRate, readBufferedRanges, createHealthyLiveEdgeCatchup, summarizeFragment, makeLatencyStage, makePeriodicPlaybackSample, canConfirmFirstRendered, shouldShowReconnectingScreen, stallEndsAsConnectionLost, renderedCorrelationStrategy, createMediaCreditEmitter, createInitialAudioCreditDelivery, createFrameCorrelationTracker, createFramePacingSummary, receiverRevision: RECEIVER_REVISION, receiverStopDiagnostics: Object.freeze(["receiver_stop_received", "receiver_video_cleared", "receiver_idle_screen_shown", "receiver_casting_stopped_screen_shown", "receiver_connection_lost_screen_shown", "receiver_document_pagehide_after_stop"]), capabilityResult: () => capabilityResult(), snapshot: () => ({ ...capabilities }), capabilityDiagnosticResults: () => capabilityDiagnosticResults() });
+  global.ScreenMirrorReceiverCapabilityGate = Object.freeze({ mediaErrorCodeText, validateChannelCard, CHANNEL_CARD_MS, chooseReplySender, validateMediaCapabilityQuery, mediaCapabilities, makeMediaCapabilityReport, publishMediaDuration, HEVC_PROBES, SCREEN_RTL_LANGUAGES, playerActive: () => playerActive, SCREEN_TRANSLATIONS, SCREEN_EXTRA_COPY_EN, resolveScreenLanguage, screenLanguage: () => screenLanguage, MEDIA_FEATURES, MEDIA_RECONNECT_GRACE_MS, MEDIA_RECONNECT_RETRY_MS, MEDIA_LIVENESS_PROBE_MS, RECOVERY_SEEK_WATCHDOG_MS, effectiveReceiverConfigHash, SCREEN_COPY, SCREEN_SHOWS_PHONE_CHIP, SCREEN_SHOWS_STEPS, STALL_FULL_SCREEN_AFTER_MS, STALL_GIVE_UP_AFTER_MS, CONNECTED_WITHOUT_START_MS, NO_SENDER_RETURN_TO_HOME_MS, IDLE_RETURN_TO_HOME_STATES, closeScreen, MIME_TYPE, AUDIO_MIME_TYPE, RESULT, validEndpoint, validateProbe, validateMediaStart, validateReadyQuery, makeReadyReport, validateVisibilityQuery, resolveVisibility, makeVisibilityReport, receiverReadinessStateForScreen, recoverySeekTarget, recoveryRange, stalledLiveEdgeSeekTarget, bufferedTrimEnd, liveEdgePlaybackRate, readBufferedRanges, createHealthyLiveEdgeCatchup, summarizeFragment, makeLatencyStage, makePeriodicPlaybackSample, canConfirmFirstRendered, shouldShowReconnectingScreen, stallEndsAsConnectionLost, renderedCorrelationStrategy, createMediaCreditEmitter, createInitialAudioCreditDelivery, createFrameCorrelationTracker, createFramePacingSummary, receiverRevision: RECEIVER_REVISION, receiverStopDiagnostics: Object.freeze(["receiver_stop_received", "receiver_video_cleared", "receiver_idle_screen_shown", "receiver_casting_stopped_screen_shown", "receiver_connection_lost_screen_shown", "receiver_document_pagehide_after_stop"]), capabilityResult: () => capabilityResult(), snapshot: () => ({ ...capabilities }), capabilityDiagnosticResults: () => capabilityDiagnosticResults() });
   if (typeof document !== "undefined") document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot, { once: true }) : boot();
 })(globalThis);
