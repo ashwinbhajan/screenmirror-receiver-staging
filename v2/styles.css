@@ -54,10 +54,13 @@ cast-media-player {
 }
 body.player-active cast-media-player { display: block; }
 body.player-active #probe-video, body.player-active .stall-badge, body.player-active .mic-badge { display: none; }
-/* "Microphone on" (P10): top-right, away from the stall badge (bottom-right). */
-.mic-badge { position: fixed; right: 4vw; top: 5vh; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-radius: 999px; background: rgba(9, 14, 24, .72); color: #f4f6fc; font-size: clamp(16px, 1.3vw, 26px); }
+/* Microphone on (P10): a small blinking dot top-right, like the iPhone mic dot; the text is for screen readers only. */
+.mic-badge { position: fixed; right: 3vw; top: 4vh; z-index: 3; display: block; line-height: 0; }
 .mic-badge[hidden] { display: none; }
-.mic-dot { width: 12px; height: 12px; border-radius: 50%; background: #ff5a4f; box-shadow: 0 0 0 4px rgba(255, 90, 79, .25); }
+.mic-dot { display: inline-block; width: clamp(12px, 0.9vw, 20px); height: clamp(12px, 0.9vw, 20px); border-radius: 50%; background: #ff9f0a; box-shadow: 0 0 6px rgba(255, 159, 10, .6); animation: mic-blink 1.6s ease-in-out infinite; }
+.mic-badge #mic-badge-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes mic-blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .mic-dot { animation: none; } }
 /* Cast Playlist channel card: logo and name for a few seconds while a channel starts. */
 .channel-card { position: fixed; left: 4vw; top: 5vh; z-index: 4; display: flex; align-items: center; gap: 18px; padding: 14px 24px 14px 14px; border-radius: 22px; background: rgba(9, 14, 24, .78); color: #f4f6fc; font-size: clamp(20px, 1.9vw, 36px); font-weight: 600; max-width: 60vw; }
 .channel-card[hidden] { display: none; }
