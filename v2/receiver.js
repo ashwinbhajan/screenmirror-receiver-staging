@@ -587,6 +587,19 @@
     if (currentTime > end) return end - inset;
     return null;
   }
+  // Which buffered range the position check should use. video.buffered is the
+  // overlap of picture and sound, so one missing sound piece splits it in two
+  // (diagnostics 42). Checking only range 0 then pulled the playhead back from
+  // the live picture to the tiny old piece before the gap, every few seconds,
+  // until Stop. Use the range holding the playhead, else the next range ahead
+  // of it, else the newest one. With one range this is range 0, as before.
+  function recoveryRange(currentTime, ranges) {
+    if (!Array.isArray(ranges) || !ranges.length) return null;
+    if (!Number.isFinite(currentTime)) return ranges[0];
+    for (const range of ranges) if (currentTime >= range.start && currentTime <= range.end) return range;
+    for (const range of ranges) if (range.start > currentTime) return range;
+    return ranges[ranges.length - 1];
+  }
   function stalledLiveEdgeSeekTarget(currentTime, start, end) {
     if (!Number.isFinite(currentTime) || !Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - currentTime < 0.05) return null;
     const target = Math.max(start + 0.05, end - 0.05);
@@ -1261,7 +1274,10 @@
     };
     const recoverPlaybackPosition = () => {
       if (!initialSeekCompleted || recoverySeekPending || !firstRendered || !buffer || buffer.updating || !video.buffered || !video.buffered.length) return;
-      const target = recoverySeekTarget(video.currentTime, video.buffered.start(0), video.buffered.end(0));
+      const ranges = [];
+      for (let index = 0; index < video.buffered.length; index += 1) ranges.push({ start: video.buffered.start(index), end: video.buffered.end(index) });
+      const range = recoveryRange(video.currentTime, ranges);
+      const target = range ? recoverySeekTarget(video.currentTime, range.start, range.end) : null;
       if (target === null) return;
       recoverySeekPending = true; recoverySeekStartedAt = performance.now();
       seekCount += 1; lastSeekKind = 2;
@@ -2336,6 +2352,6 @@
     lifecycleDiagnostics.record("receiver_caf_start_returned");
 
   }
-  global.ScreenMirrorReceiverCapabilityGate = Object.freeze({ validateChannelCard, CHANNEL_CARD_MS, chooseReplySender, validateMediaCapabilityQuery, mediaCapabilities, makeMediaCapabilityReport, publishMediaDuration, HEVC_PROBES, SCREEN_RTL_LANGUAGES, playerActive: () => playerActive, SCREEN_TRANSLATIONS, SCREEN_EXTRA_COPY_EN, resolveScreenLanguage, screenLanguage: () => screenLanguage, MEDIA_FEATURES, MEDIA_RECONNECT_GRACE_MS, MEDIA_RECONNECT_RETRY_MS, MEDIA_LIVENESS_PROBE_MS, RECOVERY_SEEK_WATCHDOG_MS, effectiveReceiverConfigHash, SCREEN_COPY, SCREEN_SHOWS_PHONE_CHIP, SCREEN_SHOWS_STEPS, STALL_FULL_SCREEN_AFTER_MS, STALL_GIVE_UP_AFTER_MS, CONNECTED_WITHOUT_START_MS, NO_SENDER_RETURN_TO_HOME_MS, IDLE_RETURN_TO_HOME_STATES, closeScreen, MIME_TYPE, AUDIO_MIME_TYPE, RESULT, validEndpoint, validateProbe, validateMediaStart, validateReadyQuery, makeReadyReport, validateVisibilityQuery, resolveVisibility, makeVisibilityReport, receiverReadinessStateForScreen, recoverySeekTarget, stalledLiveEdgeSeekTarget, bufferedTrimEnd, liveEdgePlaybackRate, readBufferedRanges, createHealthyLiveEdgeCatchup, summarizeFragment, makeLatencyStage, makePeriodicPlaybackSample, canConfirmFirstRendered, shouldShowReconnectingScreen, stallEndsAsConnectionLost, renderedCorrelationStrategy, createMediaCreditEmitter, createInitialAudioCreditDelivery, createFrameCorrelationTracker, createFramePacingSummary, receiverRevision: RECEIVER_REVISION, receiverStopDiagnostics: Object.freeze(["receiver_stop_received", "receiver_video_cleared", "receiver_idle_screen_shown", "receiver_casting_stopped_screen_shown", "receiver_connection_lost_screen_shown", "receiver_document_pagehide_after_stop"]), capabilityResult: () => capabilityResult(), snapshot: () => ({ ...capabilities }), capabilityDiagnosticResults: () => capabilityDiagnosticResults() });
+  global.ScreenMirrorReceiverCapabilityGate = Object.freeze({ validateChannelCard, CHANNEL_CARD_MS, chooseReplySender, validateMediaCapabilityQuery, mediaCapabilities, makeMediaCapabilityReport, publishMediaDuration, HEVC_PROBES, SCREEN_RTL_LANGUAGES, playerActive: () => playerActive, SCREEN_TRANSLATIONS, SCREEN_EXTRA_COPY_EN, resolveScreenLanguage, screenLanguage: () => screenLanguage, MEDIA_FEATURES, MEDIA_RECONNECT_GRACE_MS, MEDIA_RECONNECT_RETRY_MS, MEDIA_LIVENESS_PROBE_MS, RECOVERY_SEEK_WATCHDOG_MS, effectiveReceiverConfigHash, SCREEN_COPY, SCREEN_SHOWS_PHONE_CHIP, SCREEN_SHOWS_STEPS, STALL_FULL_SCREEN_AFTER_MS, STALL_GIVE_UP_AFTER_MS, CONNECTED_WITHOUT_START_MS, NO_SENDER_RETURN_TO_HOME_MS, IDLE_RETURN_TO_HOME_STATES, closeScreen, MIME_TYPE, AUDIO_MIME_TYPE, RESULT, validEndpoint, validateProbe, validateMediaStart, validateReadyQuery, makeReadyReport, validateVisibilityQuery, resolveVisibility, makeVisibilityReport, receiverReadinessStateForScreen, recoverySeekTarget, recoveryRange, stalledLiveEdgeSeekTarget, bufferedTrimEnd, liveEdgePlaybackRate, readBufferedRanges, createHealthyLiveEdgeCatchup, summarizeFragment, makeLatencyStage, makePeriodicPlaybackSample, canConfirmFirstRendered, shouldShowReconnectingScreen, stallEndsAsConnectionLost, renderedCorrelationStrategy, createMediaCreditEmitter, createInitialAudioCreditDelivery, createFrameCorrelationTracker, createFramePacingSummary, receiverRevision: RECEIVER_REVISION, receiverStopDiagnostics: Object.freeze(["receiver_stop_received", "receiver_video_cleared", "receiver_idle_screen_shown", "receiver_casting_stopped_screen_shown", "receiver_connection_lost_screen_shown", "receiver_document_pagehide_after_stop"]), capabilityResult: () => capabilityResult(), snapshot: () => ({ ...capabilities }), capabilityDiagnosticResults: () => capabilityDiagnosticResults() });
   if (typeof document !== "undefined") document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot, { once: true }) : boot();
 })(globalThis);

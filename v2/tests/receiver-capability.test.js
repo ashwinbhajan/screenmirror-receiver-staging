@@ -289,6 +289,19 @@ test("seeks only when playback has fallen behind the live buffered range", () =>
   assert.equal(gate.recoverySeekTarget(31.2, 31.035, 32.069), null);
   assert.equal(gate.recoverySeekTarget(79.18, 26.585, 29.751), 29.701);
   assert.equal(gate.recoverySeekTarget(29.864, 31.035, 31.035), null);
+  // Diagnostics 42: a sound gap split the buffer; never pull the playhead back before the gap.
+  const pick = (time, ranges) => { const r = gate.recoveryRange(time, ranges); return r ? [r.start, r.end] : null; };
+  const split = [{ start: 46.347, end: 46.37 }, { start: 58.2, end: 63.4 }];
+  assert.deepEqual(pick(63.291, split), [58.2, 63.4]);
+  assert.equal(gate.recoverySeekTarget(63.291, 58.2, 63.4), null);
+  assert.deepEqual(pick(50, split), [58.2, 63.4]);
+  assert.equal(gate.recoverySeekTarget(50, 58.2, 63.4), 58.25);
+  assert.deepEqual(pick(79.18, split), [58.2, 63.4]);
+  assert.deepEqual(pick(40, split), [46.347, 46.37]);
+  // One range: same range as before the change.
+  assert.deepEqual(pick(79.18, [{ start: 26.585, end: 29.751 }]), [26.585, 29.751]);
+  assert.deepEqual(pick(29.864, [{ start: 31.035, end: 32.069 }]), [31.035, 32.069]);
+  assert.equal(gate.recoveryRange(10, []), null);
 });
 
 test("seeks near the live edge only after a stalled playhead has playable media ahead", () => {
